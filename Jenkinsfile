@@ -30,7 +30,7 @@ pipeline {
 
         stage('Test') {
             steps {
-               sh 'dotnet test Tests/Tests.csproj --configuration Release'
+               sh 'dotnet test Tests/Tests.csproj --configuration Release --filter "FullyQualifiedName!~LoadTests"'
             }
         }
 

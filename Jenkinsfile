@@ -17,26 +17,26 @@ pipeline {
 
         stage('Restore') {
             steps {
-                sh 'dotnet restore Lab10/Server/Server.csproj'
-                sh 'dotnet restore Lab10/Tests/Tests.csproj'
+                sh 'dotnet restore Server/Server.csproj'
+                sh 'dotnet restore Tests/Tests.csproj'
             }
         }
 
         stage('Build') {
             steps {
-                sh 'dotnet build Lab10/Server/Server.csproj --configuration Release --no-restore'
+                sh 'dotnet build Server/Server.csproj --configuration Release --no-restore'
             }
         }
 
         stage('Test') {
             steps {
-                sh 'dotnet test Lab10/Tests/Tests.csproj --configuration Release --no-build --no-restore'
+                sh 'dotnet test Tests/Tests.csproj --configuration Release --no-build --no-restore'
             }
         }
 
         stage('Package') {
             steps {
-                sh 'docker build -t ${DOCKER_IMAGE} -f Lab10/Server/Dockerfile Lab10'
+                sh 'docker build -t ${DOCKER_IMAGE} -f Server/Dockerfile .'
                 sh 'docker images | grep lab8-medserver'
             }
         }

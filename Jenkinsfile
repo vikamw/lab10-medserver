@@ -30,7 +30,7 @@ pipeline {
 
         stage('Test') {
             steps {
-                sh 'dotnet test Tests/Tests.csproj --configuration Release --no-build --no-restore'
+               sh 'dotnet test Tests/Tests.csproj --configuration Release'
             }
         }
 

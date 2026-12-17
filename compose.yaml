@@ -1,0 +1,41 @@
+services:
+  medserver:
+    build:
+      context: .
+      dockerfile: Server/Dockerfile
+    container_name: medserver
+    ports:
+      - "8888:8888"                   
+    environment:
+      SERVER_PORT: "8888"
+      DB_PRIMARY_PATH: "/data/primary.db"
+      DB_REPLICA_PATH: "/data/replica.db"
+    volumes:
+      - meddata:/data                   
+    networks:
+      - mednet
+    restart: unless-stopped
+
+  medclient:
+    build:
+      context: .
+      dockerfile: Client/Dockerfile
+    container_name: medclient
+    environment:
+      SERVER_HOST: "medserver"         
+      SERVER_PORT: "8888"
+    depends_on:
+      - medserver
+    networks:
+      - mednet
+    stdin_open: true                  
+    tty: true                         
+    profiles: ["client"]               
+
+networks:
+  mednet:
+    driver: bridge
+
+volumes:
+  meddata:
+    driver: local

@@ -1,0 +1,23 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: medserver
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: medserver
+  template:
+    metadata:
+      labels:
+        app: medserver
+    spec:
+      containers:
+        - name: server
+          image: lab8-medserver:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8888
+          envFrom:
+            - configMapRef:
+                name: medserver-config

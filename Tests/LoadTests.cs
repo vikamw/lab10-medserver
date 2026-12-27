@@ -52,7 +52,7 @@ namespace Tests
             sw.Stop();
             _out.WriteLine($"[SEQ] {N} запросов: OK={ok}, FAIL={fail}");
             _out.WriteLine($"[SEQ] Время: {sw.ElapsedMilliseconds} мс, RPS = {N * 1000.0 / sw.ElapsedMilliseconds:F1}");
-            Assert.Equal(9999999999, ok);
+            Assert.Equal(999999999, ok);
         }
 
         //  ТЕСТ 2: 50 параллельных клиентов × 10 запросов

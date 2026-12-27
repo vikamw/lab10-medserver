@@ -50,13 +50,15 @@ pipeline {
             }
         }
 
-        stage('Deploy') {
-            steps {
-                sh 'kubectl set image deployment/riot-server server=lab8-medserver:${BUILD_NUMBER}'
-                sh 'kubectl rollout status deployment/riot-server'
-                sh 'kubectl get deployments'
-                sh 'kubectl get pods'
-            }
+     stage('Deploy') {
+    steps {
+        sh 'kubectl set image deployment/medserver <container>=lab8-medserver:${BUILD_NUMBER} -n default'
+        sh 'kubectl rollout status deployment/medserver -n default'
+        sh 'kubectl get deployments -n default'
+        sh 'kubectl get pods -n default'
+    }
+
+
         }
     }
 

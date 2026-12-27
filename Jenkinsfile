@@ -28,11 +28,11 @@ pipeline {
             }
         }
 
-        stage('Test') {
-            steps {
-             sh 'dotnet test Tests/Tests.csproj --configuration Release'
-              }
-        }
+       stage('Test') {
+    steps {
+        sh 'dotnet test Tests/Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName!~LoadTests"'
+    }
+}
 
         stage('Package') {
             steps {

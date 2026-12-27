@@ -1,17 +1,10 @@
 pipeline {
     agent any
 
-    environment {
-        PATH = "/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin:${env.PATH}"
-        IMAGE_TAG = "${env.BUILD_NUMBER}"
-        DOCKER_IMAGE = "lab8-medserver:${IMAGE_TAG}"
-    }
-
     stages {
         stage('Checkout') {
             steps {
                 checkout scm
-                sh 'git log -1 --oneline'
             }
         }
 
@@ -25,37 +18,51 @@ pipeline {
         stage('Build') {
             steps {
                 sh 'dotnet build Server/Server.csproj --configuration Release --no-restore'
+                sh 'dotnet build Tests/Tests.csproj --configuration Release --no-restore'
             }
         }
 
-     stage('Test') {
-    steps {
-        sh 'dotnet test Tests/Tests.csproj --configuration Release --no-build --filter "FullyQualifiedName!~LoadTests"'
-    }
-}
+        stage('Start Server') {
+            steps {
+                sh 'nohup dotnet run --project Server/Server.csproj --configuration Release --no-build > server.log 2>&1 &'
+                sh 'sleep 5'
+                sh 'cat server.log || true'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                sh 'dotnet test Tests/Tests.csproj --configuration Release --no-build'
+            }
+        }
+
+        stage('Stop Server') {
+            steps {
+                sh 'pkill -f "Server.dll" || true'
+                sh 'pkill -f "dotnet run --project Server" || true'
+            }
+        }
 
         stage('Package') {
             steps {
-                sh 'docker build -t ${DOCKER_IMAGE} -f Server/Dockerfile .'
-                sh 'docker images | grep lab8-medserver'
+                sh 'docker build -t lab8-medserver:${BUILD_NUMBER} -f Server/Dockerfile .'
+                sh 'docker images lab8-medserver'
             }
         }
 
         stage('Deploy') {
             steps {
-                sh 'kubectl set image deployment/medserver server=${DOCKER_IMAGE}'
-                sh 'kubectl rollout status deployment/medserver --timeout=120s'
-                sh 'kubectl get pods -l app=medserver'
+                sh 'kubectl set image deployment/riot-server server=lab8-medserver:${BUILD_NUMBER}'
+                sh 'kubectl rollout status deployment/riot-server'
+                sh 'kubectl get deployments'
+                sh 'kubectl get pods'
             }
         }
     }
 
     post {
-        success {
-            echo "Pipeline SUCCESS. Image: ${DOCKER_IMAGE}"
-        }
-        failure {
-            echo "Pipeline FAILED. Check logs."
+        always {
+            sh 'pkill -f "Server.dll" || true'
         }
     }
 }

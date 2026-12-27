@@ -25,8 +25,9 @@ pipeline {
         stage('Start Server') {
             steps {
                 sh 'nohup dotnet run --project Server/Server.csproj --configuration Release --no-build > server.log 2>&1 &'
-                sh 'sleep 5'
+                sh 'for i in $(seq 1 15); do if lsof -i :8888 > /dev/null 2>&1; then echo "Server is up"; break; fi; sleep 1; done'
                 sh 'cat server.log || true'
+                sh 'lsof -i :8888 || true'
             }
         }
 
@@ -50,21 +51,22 @@ pipeline {
             }
         }
 
-     stage('Deploy') {
-    steps {
-        sh 'kubectl set image deployment/medserver <container>=lab8-medserver:${BUILD_NUMBER} -n default'
-        sh 'kubectl rollout status deployment/medserver -n default'
-        sh 'kubectl get deployments -n default'
-        sh 'kubectl get pods -n default'
-    }
-
-
+        stage('Deploy') {
+            steps {
+                sh 'kubectl config use-context docker-desktop'
+                sh 'kubectl set image deployment/medserver server=lab8-medserver:${BUILD_NUMBER} -n default'
+                sh 'kubectl rollout status deployment/medserver -n default --timeout=120s'
+                sh 'kubectl get deployments -n default'
+                sh 'kubectl get pods -n default'
+                sh 'kubectl describe deployment medserver -n default | grep -A2 Image'
+            }
         }
     }
 
     post {
         always {
             sh 'pkill -f "Server.dll" || true'
+            sh 'pkill -f "dotnet run --project Server" || true'
         }
     }
 }
